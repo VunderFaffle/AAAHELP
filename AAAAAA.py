@@ -3,7 +3,11 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 class SimpleHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         length = int(self.headers['Content-Length'])
-        data = self.rfile.read(length).decode('utf-8')
+        rawdata = self.rfile.read(length)
+        try:
+            data = rawdata.decode('utf-8')
+        except UnicodeDecodeError:
+            data = rawdata.decode('latin1')
         print("Received:", data)
         response = "Эхо: " + data
         self.send_response(200)
