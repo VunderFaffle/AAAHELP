@@ -1,4 +1,28 @@
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from openai import OpenAI
+
+client = None
+
+def setClient(apikey):
+    global client
+    client = OpenAI(
+        api_key=apikey,
+        base_url='https://bothub.chat/api/v2/openai/v1'
+    )
+
+def ask(query):
+    global client
+    chat_completion = client.chat.completions.create(
+        messages=[
+            {
+                'role': 'user',
+                'content': f"{query}",
+            }
+        ],
+        model='gpt-4.1',
+
+    )
+    return chat_completion.choices[0].message.content
 
 class SimpleHandler(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -9,7 +33,11 @@ class SimpleHandler(BaseHTTPRequestHandler):
         except UnicodeDecodeError:
             data = rawdata.decode('latin1')
         print("Received:", data)
-        response = "Эхо: " + data
+        text,api = data.split("|")
+        
+        setClient(api)
+        
+        response = ask(text)
         self.send_response(200)
         self.send_header('Content-type', 'text/plain; charset=utf-8')
         self.end_headers()
