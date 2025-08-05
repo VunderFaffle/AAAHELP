@@ -1,30 +1,16 @@
-import socket
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
-HOST = '0.0.0.0'  # слушать на всех интерфейсах
-PORT = 13337      # любой свободный порт
+class SimpleHandler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        length = int(self.headers['Content-Length'])
+        data = self.rfile.read(length).decode('utf-8')
+        print("Received:", data)
+        response = "Эхо: " + data
+        self.send_response(200)
+        self.send_header('Content-type', 'text/plain; charset=utf-8')
+        self.end_headers()
+        self.wfile.write(response.encode('utf-8'))
 
-print(f"Server listening on {HOST}:{PORT}")
-
-while True:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind((HOST, PORT))
-        s.listen(1)
-        conn, addr = s.accept()
-        print(f"Connection from {addr}")
-        with conn:
-            data = b''
-            while True:
-                chunk = conn.recv(4096)
-                if not chunk:
-                    break
-                data += chunk
-                if b'\n' in chunk:  # конец сообщения — перевод строки
-                    break
-            try:
-                request = data.decode("utf-8").strip()
-                print(f"Received: {request}")
-                # Здесь можешь делать что угодно (например, запрос к OpenAI)
-                response = f"{request}\n"
-            except Exception as e:
-                response = f"Ошибка сервера: {e}\n"
-            conn.sendall(response.encode("utf-8"))
+httpd = HTTPServer(('0.0.0.0', 8080), SimpleHandler)
+print("Listening on port 8080")
+httpd.serve_forever()
